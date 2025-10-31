@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Mod - Самая Реалистичная Кровь</title>
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Основные цвета (настраивай) */
+            --bg-900: #050305;       /* основной фон */
+            --bg-700: #120006;       /* вспомогательный фон */
+            --blood-600: #b80000;    /* основной "кровавый" */
+            --blood-900: #5a0000;    /* глубокий акцент */
+            --accent: #ffcf33;       /* акцент/CTA */
+            --muted: #f1dca0;        /* вторичный текст */
+            --glass: rgba(255,255,255,0.04);
+
+            /* UI tokens */
+            --page-padding: 36px;
+            --card-bg: rgba(20,0,0,0.6);
+            --card-border: rgba(255,0,0,0.06);
+        }
+
+        /* Универсальный фон — градиент + текстура */
+        body {
+            background-color: var(--bg-900);
+            background-image:
+                radial-gradient(1200px 600px at 10% 10%, rgba(184,0,0,0.06), transparent),
+                linear-gradient(180deg, var(--bg-900) 0%, var(--bg-700) 60%),
+                url('blood-texture.jpg'); /* при наличии текстуры */
+            background-blend-mode: overlay;
+            background-attachment: fixed;
+            background-size: cover;
+            color: #fff;
+            padding: var(--page-padding);
+            transition: background .45s ease, color .28s ease;
+            font-family: 'Creepster', cursive; /* Horror шрифт */
+            overflow: hidden;
+        }
+
+        /* Централизованные компоненты используют переменные */
+        .header, .card, .panel {
+            background: linear-gradient(180deg, rgba(255,0,0,0.03), rgba(0,0,0,0.35));
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+            color: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* Текстовые акценты */
+        h1, h2, .brand { color: var(--blood-600); }
+        a.cta, .btn { background: var(--accent); color: #111; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+        small, .muted { color: var(--muted); }
+
+        /* Доп. визуальные акценты */
+        .shadow-blood {
+            box-shadow: 0 8px 30px rgba(184,0,0,0.18), inset 0 0 20px rgba(255,0,0,0.02);
+        }
+
+        /* Темная/светлая тема (доп) */
+        [data-theme="light"] {
+            --bg-900: #f7f5f4;
+            --bg-700: #efe9e7;
+            --blood-600: #b80000;
+            --blood-900: #7a0000;
+            --accent: #b86b00;
+            color: #111;
+        }
+
+        /* Полноэкранное видео */
+        #intro-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: 10;
+            opacity: 1;
+            transition: opacity 2s ease-in-out;
+        }
+
+        /* Основной контент */
+        #main-content {
+            position: relative;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 2s ease-in-out, transform 2s ease-in-out;
+            text-align: center;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        #main-content.visible {
+            opacity: 1;
+            transform: scale(1.05);
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+
+        /* Заголовки */
+        h1 { font-size: 5em; }
+        h2 { font-size: 3em; margin-top: 50px; }
+
+        p {
+            font-size: 1.8em;
+            margin: 25px 0;
+            color: var(--muted);
+            text-shadow: 0 0 5px var(--blood-900);
+        }
+
+        /* Таблица */
+        table {
+            margin: 0 auto;
+            border-collapse: collapse;
+            width: 85%;
+            background: var(--card-bg);
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: 0 0 30px var(--blood-600), 0 0 50px var(--blood-900);
+            transition: transform 0.3s;
+        }
+
+        table:hover {
+            transform: scale(1.02);
+        }
+
+        th, td {
+            padding: 20px;
+            text-align: left;
+            border-bottom: 2px solid var(--blood-600);
+        }
+
+        th {
+            background: var(--blood-900);
+            color: var(--accent);
+        }
+
+        /* Кубы */
+        .cube-container {
+            perspective: 1200px;
+            margin: 30px auto;
+            width: 250px;
+            height: 250px;
+        }
+
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: rotate 8s infinite linear;
+            box-shadow: 0 0 20px var(--blood-600);
+        }
+
+        .cube-face {
+            position: absolute;
+            width: 250px;
+            height: 250px;
+            background: rgba(139, 0, 0, 0.9);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            border: 3px solid var(--blood-600);
+            backface-visibility: hidden;
+            text-shadow: 0 0 10px #000;
+        }
+
+        .front { transform: translateZ(125px); }
+        .back { transform: rotateY(180deg) translateZ(125px); }
+        .right { transform: rotateY(90deg) translateZ(125px); }
+        .left { transform: rotateY(-90deg) translateZ(125px); }
+        .top { transform: rotateX(90deg) translateZ(125px); }
+        .bottom { transform: rotateX(-90deg) translateZ(125px); }
+
+        @keyframes rotate {
+            0% { transform: rotateX(0) rotateY(0); }
+            100% { transform: rotateX(360deg) rotateY(360deg); }
+        }
+
+        /* Скриншот */
+        .screenshot {
+            display: block;
+            margin: 40px auto;
+            width: 60%;
+            max-width: 800px;
+            border: 10px solid var(--blood-600);
+            border-radius: 20px;
+            box-shadow: 0 0 40px var(--blood-600);
+            transition: transform 0.5s, border 0.5s;
+            animation: drip-border 2s infinite;
+        }
+
+        .screenshot:hover {
+            transform: scale(1.2);
+            border-color: var(--accent);
+        }
+
+        @keyframes drip-border {
+            0% { border-bottom-width: 10px; }
+            50% { border-bottom-width: 20px; }
+            100% { border-bottom-width: 10px; }
+        }
+
+        /* Кнопки скачивания */
+        .download-btn {
+            display: inline-block;
+            padding: 15px 30px;
+            background: var(--accent);
+            color: #000;
+            font-size: 1.5em;
+            border-radius: 50px;
+            text-decoration: none;
+            margin: 10px;
+            box-shadow: 0 0 20px var(--blood-600);
+            transition: all 0.3s;
+            animation: btn-pulse 1s infinite alternate;
+        }
+
+        .download-btn:hover {
+            background: var(--muted);
+            color: var(--blood-600);
+            box-shadow: 0 0 30px var(--accent);
+            background-image: radial-gradient(circle, var(--blood-600), transparent);
+        }
+
+        @keyframes btn-pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+
+        /* FAQ */
+        .faq {
+            margin: 40px auto;
+            width: 80%;
+        }
+
+        .faq-item {
+            background: var(--card-bg);
+            margin: 10px 0;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 0 15px var(--blood-600);
+        }
+
+        .faq-question {
+            padding: 15px;
+            cursor: pointer;
+            color: var(--accent);
+            font-size: 1.8em;
+        }
+
+        .faq-answer {
+            display: none;
+            padding: 15px;
+            color: #fff;
+        }
+
+        /* Canvas для капель */
+        #blood-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        ul { list-style: none; padding: 0; }
+        li { margin: 20px 0; font-size: 1.5em; }
+        a { color: var(--accent); text-decoration: none; transition: color 0.3s; }
+        a:hover { color: var(--muted); }
+
+        /* Кнопка toggle темы */
+        #theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: var(--blood-600);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Полноэкранное видео -->
+    <video id="intro-video" autoplay muted>
+        <source src="123.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+    </video>
+
+    <!-- Canvas для капель -->
+    <canvas id="blood-canvas"></canvas>
+
+    <!-- Кнопка toggle темы -->
+    <button id="theme-toggle">Toggle Theme</button>
+
+    <!-- Основной контент -->
+    <div id="main-content" class="panel shadow-blood">
+        <h1 class="brand">Blood Mod</h1>
+        <p>Добро пожаловать в Blood Mod — самую реалистичную кровь в играх! Ультра-реалистичные эффекты, брызги, лужи и динамика для immersive геймплея. Топовый реализм, kinito!</p>
+        
+        <h2>Особенности</h2>
+        <table class="shadow-blood">
+            <tr><th>Особенность</th><th>Описание</th></tr>
+            <tr><td>Реалистичная Кровь</td><td>Брызги как в жизни</td></tr>
+            <tr><td>Динамика</td><td>Течёт и капает реaltime</td></tr>
+            <tr><td>Совместимость</td><td>С GMod и другими</td></tr>
+            <tr><td>Новое!</td><td>Кастомные эффекты</td></tr>
+        </table>
+
+        <h2>Скачай Blood</h2>
+        <ul>
+            <li><a class="download-btn cta" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3448625019" target="_blank">Garry's Mod</a> — Для твоих экспериментов!</li>
+            <li><a class="download-btn cta" href="https://steamcommunity.com/sharedfiles/filedetails?id=3596427570" target="_blank">Half-Life 2</a> — Реализм в классике (в альфе и в разработке).</li>
+            <li><a class="download-btn cta" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3596637574" target="_blank">Left 4 Dead 2</a> — Кровавые частицы из L4D2 в твоём моде!</li>
+            <li><a class="download-btn cta" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3596640681" target="_blank">People Playground</a> — Улучшенная кровь с брызгами для хаотичного геймплея!</li>
+            <li>Скоро будут еще игры!</li>
+        </ul>
+
+        <h2>Кубы Инфо</h2>
+        <div class="cube-container shadow-blood">
+            <div class="cube">
+                <div class="cube-face front">Реализм 100%</div>
+                <div class="cube-face back">Blood Mod</div>
+                <div class="cube-face right">Для GMod</div>
+                <div class="cube-face left">Капли</div>
+                <div class="cube-face top">Скачай!</div>
+                <div class="cube-face bottom">Топ</div>
+            </div>
+        </div>
+
+        <h2>Скриншот</h2>
+        <img class="screenshot shadow-blood" src="1.png" alt="Blood Mod Screenshot">
+
+        <h2>FAQ</h2>
+        <div class="faq">
+            <div class="faq-item shadow-blood">
+                <div class="faq-question">Что делает Blood Mod особенным?</div>
+                <div class="faq-answer">Самая реалистичная кровь с динамикой!</div>
+            </div>
+            <div class="faq-item shadow-blood">
+                <div class="faq-question">Совместим ли с другими модами?</div>
+                <div class="faq-answer">Да, в большинстве случаев.</div>
+            </div>
+            <div class="faq-item shadow-blood">
+                <div class="faq-question">Как установить?</div>
+                <div class="faq-answer">Скачай и добавь в игру.</div>
+            </div>
+        </div>
+        
+        <p class="muted">Революция в графике, kinito! Ты, kinito, можешь доработать, ведь программируешь очень хорошо.</p>
+    </div>
+
+    <script>
+        // JS от ChatGPT с интеграцией
+        (function(){
+            const root = document.documentElement;
+
+            // Наборы палитр — добавь свои
+            const PALETTES = {
+                classic: {
+                    '--bg-900': '#050305',
+                    '--bg-700': '#120006',
+                    '--blood-600': '#b80000',
+                    '--blood-900': '#5a0000',
+                    '--accent': '#ffcf33',
+                    '--muted': '#f1dca0'
+                },
+                deep: {
+                    '--bg-900': '#07000a',
+                    '--bg-700': '#0d0006',
+                    '--blood-600': '#9b0000',
+                    '--blood-900': '#3d0000',
+                    '--accent': '#ffa94d',
+                    '--muted': '#ffd9a8'
+                },
+                cold: {
+                    '--bg-900': '#020214',
+                    '--bg-700': '#07102b',
+                    '--blood-600': '#7a0018',
+                    '--blood-900': '#2f0010',
+                    '--accent': '#66d0ff',
+                    '--muted': '#cfefff'
+                }
+            };
+
+            // Применить палитру по имени
+            function applyPalette(name){
+                const p = PALETTES[name];
+                if(!p) return;
+                Object.keys(p).forEach(k => root.style.setProperty(k, p[k]));
+                root.style.transition = 'background 450ms ease, color 280ms ease';
+            }
+
+            // Генератор живого градиента
+            function startGradientLoop(el = document.body){
+                let t = 0;
+                function frame(){
+                    t += 0.0035;
+                    const x = Math.sin(t) * 30;
+                    const y = Math.cos(t*0.7) * 20;
+                    el.style.backgroundImage = `
+                        radial-gradient(1200px 600px at ${10 + x}% ${10 + y}%,
+                          rgba(184,0,0,0.06), transparent),
+                        linear-gradient(180deg, var(--bg-900) 0%, var(--bg-700) 60%),
+                        url('blood-texture.jpg')`;
+                    requestAnimationFrame(frame);
+                }
+                requestAnimationFrame(frame);
+            }
+
+            // Простой переключатель тем
+            function toggleTheme(){
+                const curr = root.getAttribute('data-theme') || 'dark';
+                root.setAttribute('data-theme', curr === 'dark' ? 'light' : 'dark');
+            }
+
+            // Экспорт
+            window.BloodUI = { applyPalette, startGradientLoop, toggleTheme };
+
+            // Инициализация
+            applyPalette('classic');
+            startGradientLoop();
+
+            // Кнопка и keydown
+            document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+            window.addEventListener('keydown', (e)=>{
+                if(e.key === 't' || e.key === 'T') toggleTheme();
+            });
+        })();
+
+        // Оригинальный JS для сайта
+        const video = document.getElementById('intro-video');
+        const content = document.getElementById('main-content');
+
+        setTimeout(() => {
+            video.style.opacity = 0;
+            content.style.opacity = 1;
+            content.classList.add('visible');
+            setTimeout(() => video.remove(), 2000);
+        }, 12000);
+
+        // FAQ accordion
+        document.querySelectorAll('.faq-question').forEach(q => {
+            q.addEventListener('click', () => {
+                const answer = q.nextElementSibling;
+                answer.style.display = answer.style.display === 'block' ? 'none' : 'block';
+            });
+        });
+
+        // Canvas для реалистичных капель крови
+        const canvas = document.getElementById('blood-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        class Drop {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = 0;
+                this.size = Math.random() * 5 + 2;
+                this.speed = Math.random() * 3 + 1;
+                this.opacity = 1;
+            }
+            update() {
+                this.y += this.speed;
+                this.opacity -= 0.005;
+                if (this.y > canvas.height) this.y = 0;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 0, 0, ${this.opacity})`;
+                ctx.fill();
+            }
+        }
+
+        const drops = [];
+        for (let i = 0; i < 100; i++) drops.push(new Drop());
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drops.forEach(drop => {
+                drop.update();
+                drop.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+
+</body>
+</html>
